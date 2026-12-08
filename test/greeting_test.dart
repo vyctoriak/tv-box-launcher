@@ -3,10 +3,22 @@ import 'package:launcher_maria/greeting.dart';
 
 void main() {
   test('greeting follows the time of day', () {
-    expect(greetingFor(DateTime(2026, 12, 8, 4, 59)), 'Boa noite, Maria Auxiliadora!');
-    expect(greetingFor(DateTime(2026, 12, 8, 5)), 'Bom dia, Maria Auxiliadora!');
-    expect(greetingFor(DateTime(2026, 12, 8, 12)), 'Boa tarde, Maria Auxiliadora!');
-    expect(greetingFor(DateTime(2026, 12, 8, 18)), 'Boa noite, Maria Auxiliadora!');
+    expect(
+      greetingFor(DateTime(2026, 12, 8, 4, 59)),
+      'Boa noite, Maria Auxiliadora!',
+    );
+    expect(
+      greetingFor(DateTime(2026, 12, 8, 5)),
+      'Bom dia, Maria Auxiliadora!',
+    );
+    expect(
+      greetingFor(DateTime(2026, 12, 8, 12)),
+      'Boa tarde, Maria Auxiliadora!',
+    );
+    expect(
+      greetingFor(DateTime(2026, 12, 8, 18)),
+      'Boa noite, Maria Auxiliadora!',
+    );
   });
 
   test('date and clock in pt-BR', () {

@@ -1,6 +1,7 @@
 package app.familia.launcher_maria
 
 import android.content.Intent
+import android.content.pm.ResolveInfo
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.BitmapDrawable
@@ -21,8 +22,8 @@ class MainActivity : FlutterActivity() {
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     // Icon decoding is slow on this box: do it off the UI thread.
-                    "listTvApps" -> worker.execute {
-                        val apps = try { listTvApps() } catch (e: Exception) { null }
+                    "listApps" -> worker.execute {
+                        val apps = try { listApps() } catch (e: Exception) { null }
                         runOnUiThread {
                             if (apps != null) result.success(apps)
                             else result.error("LIST_FAILED", "Could not list apps", null)
@@ -40,23 +41,37 @@ class MainActivity : FlutterActivity() {
             }
     }
 
-    /** Apps that declare a TV entry point (LEANBACK_LAUNCHER), excluding this launcher. */
-    private fun listTvApps(): List<Map<String, Any?>> {
+    /**
+     * Every launchable app except this launcher. TV apps (LEANBACK_LAUNCHER) come
+     * with their 16:9 banner and `tv = true`; phone-style apps (LAUNCHER only) with
+     * just their icon and `tv = false`.
+     */
+    private fun listApps(): List<Map<String, Any?>> {
         val pm = packageManager
-        val query = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER)
-        return pm.queryIntentActivities(query, 0)
-            .filter { it.activityInfo.packageName != packageName }
+        fun query(category: String) = pm.queryIntentActivities(
+            Intent(Intent.ACTION_MAIN).addCategory(category), 0,
+        ).filter { it.activityInfo.packageName != packageName }
+
+        val tv = query(Intent.CATEGORY_LEANBACK_LAUNCHER).distinctBy { it.activityInfo.packageName }
+        val tvPackages = tv.map { it.activityInfo.packageName }.toSet()
+        val other = query(Intent.CATEGORY_LAUNCHER)
+            .filter { it.activityInfo.packageName !in tvPackages }
             .distinctBy { it.activityInfo.packageName }
-            .map { info ->
-                val ai = info.activityInfo
-                val banner: Drawable? = ai.loadBanner(pm) ?: ai.applicationInfo.loadBanner(pm)
-                mapOf(
-                    "package" to ai.packageName,
-                    "label" to info.loadLabel(pm).toString(),
-                    "banner" to banner?.let { toPng(it, 320, 180) },
-                    "icon" to toPng(info.loadIcon(pm), 192, 192),
-                )
-            }
+
+        fun describe(info: ResolveInfo, isTv: Boolean): Map<String, Any?> {
+            val ai = info.activityInfo
+            val banner: Drawable? =
+                if (isTv) ai.loadBanner(pm) ?: ai.applicationInfo.loadBanner(pm) else null
+            return mapOf(
+                "package" to ai.packageName,
+                "label" to info.loadLabel(pm).toString(),
+                "tv" to isTv,
+                "banner" to banner?.let { toPng(it, 320, 180) },
+                "icon" to toPng(info.loadIcon(pm), 192, 192),
+            )
+        }
+
+        return (tv.map { describe(it, true) } + other.map { describe(it, false) })
             .sortedBy { (it["label"] as String).lowercase() }
     }
 

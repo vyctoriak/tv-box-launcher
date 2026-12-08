@@ -17,7 +17,7 @@ class AppTile extends StatefulWidget {
     this.focusNode,
   });
 
-  final TvApp app;
+  final InstalledApp app;
   final Color color;
   final VoidCallback onOpen;
 
@@ -74,7 +74,18 @@ class _AppTileState extends State<AppTile> {
             focusNode: widget.focusNode,
             borderRadius: radius,
             focusColor: Colors.transparent,
-            onFocusChange: (f) => setState(() => _focused = f),
+            onFocusChange: (f) {
+              setState(() => _focused = f);
+              // Keep the selected card fully on screen, zoom included.
+              if (f) {
+                Scrollable.ensureVisible(
+                  context,
+                  alignment: 0.5,
+                  duration: const Duration(milliseconds: 180),
+                  curve: Curves.easeOut,
+                );
+              }
+            },
             onTap: widget.onOpen,
             child: Padding(
               padding: EdgeInsets.all(u * (widget.featured ? 2.5 : 1.6)),

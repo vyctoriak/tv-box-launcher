@@ -25,7 +25,7 @@ class _HomePageState extends State<HomePage> {
 
   /// Back on the home screen, UniTV is always the selected button.
   final _featuredFocus = FocusNode(debugLabel: 'featured');
-  List<TvApp>? _apps;
+  List<InstalledApp>? _apps;
   bool _failed = false;
 
   @override
@@ -50,7 +50,7 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> _load() async {
     try {
-      final apps = await _service.listTvApps();
+      final apps = await _service.listApps();
       if (mounted) {
         setState(() {
           _apps = apps;
@@ -62,7 +62,7 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
-  Future<void> _open(TvApp app) async {
+  Future<void> _open(InstalledApp app) async {
     final ok = await _service.launch(app.packageName);
     if (!ok && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -89,19 +89,23 @@ class _HomePageState extends State<HomePage> {
             FocusTraversalGroup(
               policy: ReadingOrderTraversalPolicy(),
               child: Padding(
-                padding: EdgeInsets.fromLTRB(u * 9, u * 6, u * 9, u * 4),
+                padding: EdgeInsets.fromLTRB(u * 3, u * 6, u * 3, 0),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Header(
-                      unit: u,
-                      action: SettingsButton(
+                    Padding(
+                      padding: EdgeInsets.symmetric(horizontal: u * 6),
+                      child: Header(
                         unit: u,
-                        onPressed: _service.openSettings,
+                        action: SettingsButton(
+                          unit: u,
+                          onPressed: _service.openSettings,
+                        ),
+                        trailing: WeatherBadge(unit: u),
                       ),
-                      trailing: WeatherBadge(unit: u),
                     ),
-                    SizedBox(height: u * 6),
+                    SizedBox(height: u * 2),
+                    // The app list pads itself (room for the focus zoom and shadow).
                     Expanded(child: _body(u)),
                   ],
                 ),
@@ -131,48 +135,119 @@ class _HomePageState extends State<HomePage> {
     final featured = apps
         .where((a) => a.packageName == featuredPackage)
         .firstOrNull;
-    final others = apps.where((a) => a.packageName != featuredPackage).toList();
+    final rest = apps.where((a) => a.packageName != featuredPackage);
+    final tvApps = rest.where((a) => a.isTv).toList();
+    final otherApps = rest.where((a) => !a.isTv).toList();
+    final firstFocus = featured != null
+        ? null
+        : (tvApps.isNotEmpty ? tvApps.first : otherApps.firstOrNull);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    // Scrolls by itself as the remote moves focus down to the second row.
+    return ListView(
+      // Room around the cards so the focus zoom is never cut off.
+      padding: EdgeInsets.fromLTRB(u * 6, u * 5, u * 6, u * 6),
       children: [
         if (featured != null)
-          SizedBox(
-            height: u * 23,
-            width: u * 82,
-            child: AppTile(
-              app: featured,
-              color: Palette.pink,
-              unit: u,
-              featured: true,
-              autofocus: true,
-              focusNode: _featuredFocus,
-              subtitle: 'Assistir TV',
-              onOpen: () => _open(featured),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: SizedBox(
+              height: u * 23,
+              width: u * 82,
+              child: AppTile(
+                app: featured,
+                color: Palette.pink,
+                unit: u,
+                featured: true,
+                autofocus: true,
+                focusNode: _featuredFocus,
+                subtitle: 'Assistir TV',
+                onOpen: () => _open(featured),
+              ),
             ),
           ),
-        SizedBox(height: u * 5),
-        Expanded(
-          child: GridView.builder(
-            clipBehavior: Clip.none,
-            padding: EdgeInsets.symmetric(vertical: u * 2),
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 5,
-              mainAxisSpacing: u * 4,
-              crossAxisSpacing: u * 4,
-              childAspectRatio: 16 / 13,
-            ),
-            itemCount: others.length,
-            itemBuilder: (context, i) => AppTile(
-              app: others[i],
-              color: Palette.cardColors[i % Palette.cardColors.length],
-              unit: u,
-              autofocus: featured == null && i == 0,
-              onOpen: () => _open(others[i]),
-            ),
+        if (tvApps.isNotEmpty) ...[
+          SizedBox(height: u * 5),
+          _AppRow(apps: tvApps, unit: u, autofocus: firstFocus, onOpen: _open),
+        ],
+        if (otherApps.isNotEmpty) ...[
+          SizedBox(height: u * 4),
+          _SectionTitle('Outros aplicativos', unit: u),
+          SizedBox(height: u * 1.5),
+          _AppRow(
+            apps: otherApps,
+            unit: u,
+            colorOffset: 2,
+            autofocus: firstFocus,
+            onOpen: _open,
           ),
-        ),
+        ],
       ],
+    );
+  }
+}
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.text, {required this.unit});
+
+  final String text;
+  final double unit;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    text,
+    style: TextStyle(
+      color: Palette.ink.withValues(alpha: 0.75),
+      fontSize: unit * 3.6,
+      fontWeight: FontWeight.w700,
+    ),
+  );
+}
+
+/// One row of app cards, five per screen width; scrolls sideways if longer.
+class _AppRow extends StatelessWidget {
+  const _AppRow({
+    required this.apps,
+    required this.unit,
+    required this.onOpen,
+    this.colorOffset = 0,
+    this.autofocus,
+  });
+
+  final List<InstalledApp> apps;
+  final double unit;
+  final void Function(InstalledApp) onOpen;
+  final int colorOffset;
+  final InstalledApp? autofocus;
+
+  @override
+  Widget build(BuildContext context) {
+    final u = unit;
+    final gap = u * 4;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = (constraints.maxWidth - gap * 4) / 5;
+        final height = width * 13 / 16;
+        return SizedBox(
+          height: height,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            clipBehavior: Clip.none,
+            itemCount: apps.length,
+            separatorBuilder: (_, _) => SizedBox(width: gap),
+            itemBuilder: (context, i) => SizedBox(
+              width: width,
+              child: AppTile(
+                app: apps[i],
+                color: Palette
+                    .cardColors[(i + colorOffset) % Palette.cardColors.length],
+                unit: u,
+                autofocus: identical(apps[i], autofocus),
+                onOpen: () => onOpen(apps[i]),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

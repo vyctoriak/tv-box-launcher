@@ -3,8 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:launcher_maria/weather.dart';
 
 Weather parse(num temp, int code, {int isDay = 1}) => Weather.fromJson({
-      'current': {'temperature_2m': temp, 'weather_code': code, 'is_day': isDay},
-    });
+  'current': {'temperature_2m': temp, 'weather_code': code, 'is_day': isDay},
+});
 
 class FakeWeatherService extends WeatherService {
   FakeWeatherService(this.result);
@@ -31,7 +31,9 @@ void main() {
 
   testWidgets('shows temperature and city', (tester) async {
     final service = FakeWeatherService(() async => parse(27.2, 0));
-    await tester.pumpWidget(MaterialApp(home: WeatherBadge(unit: 7, service: service)));
+    await tester.pumpWidget(
+      MaterialApp(home: WeatherBadge(unit: 7, service: service)),
+    );
     await tester.pump();
     expect(find.text('27°C'), findsOneWidget);
     expect(find.text('Campinas'), findsOneWidget);
@@ -39,20 +41,26 @@ void main() {
 
   testWidgets('offline: shows nothing and no error', (tester) async {
     final service = FakeWeatherService(() async => throw Exception('offline'));
-    await tester.pumpWidget(MaterialApp(home: WeatherBadge(unit: 7, service: service)));
+    await tester.pumpWidget(
+      MaterialApp(home: WeatherBadge(unit: 7, service: service)),
+    );
     await tester.pump();
     expect(find.textContaining('°C'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('after boot without Wi-Fi: retries every minute until it works', (tester) async {
+  testWidgets('after boot without Wi-Fi: retries every minute until it works', (
+    tester,
+  ) async {
     var calls = 0;
     final service = FakeWeatherService(() async {
       calls++;
       if (calls < 3) throw Exception('no network yet');
       return parse(25, 0);
     });
-    await tester.pumpWidget(MaterialApp(home: WeatherBadge(unit: 7, service: service)));
+    await tester.pumpWidget(
+      MaterialApp(home: WeatherBadge(unit: 7, service: service)),
+    );
     await tester.pump();
     expect(find.text('25°C'), findsNothing);
 
