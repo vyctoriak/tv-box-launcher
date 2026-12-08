@@ -4,6 +4,7 @@ import 'app_tile.dart';
 import 'apps_service.dart';
 import 'header.dart';
 import 'theme.dart';
+import 'weather.dart';
 
 /// The app that gets the big featured button.
 const featuredPackage = 'com.integration.unitvsiptv';
@@ -76,7 +77,7 @@ class _HomePageState extends State<HomePage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Header(unit: u),
+                  Header(unit: u, trailing: WeatherBadge(unit: u)),
                   SizedBox(height: u * 6),
                   Expanded(child: _body(u)),
                 ],
