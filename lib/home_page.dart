@@ -109,8 +109,8 @@ class _HomePageState extends State<HomePage> {
         children: [
           if (featured != null)
             SizedBox(
-              height: u * 30,
-              width: u * 105,
+              height: u * 23,
+              width: u * 82,
               child: AppTile(
                 app: featured,
                 color: Palette.pink,
@@ -130,7 +130,7 @@ class _HomePageState extends State<HomePage> {
                 crossAxisCount: 5,
                 mainAxisSpacing: u * 4,
                 crossAxisSpacing: u * 4,
-                childAspectRatio: 16 / 12,
+                childAspectRatio: 16 / 13,
               ),
               itemCount: others.length,
               itemBuilder: (context, i) => AppTile(

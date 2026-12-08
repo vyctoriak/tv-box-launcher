@@ -40,7 +40,7 @@ class _AppTileState extends State<AppTile> {
     final image = widget.app.banner ?? widget.app.icon;
     final labelStyle = TextStyle(
       color: Palette.ink,
-      fontSize: u * (widget.featured ? 7 : 3.8),
+      fontSize: u * (widget.featured ? 5.6 : 3.0),
       fontWeight: FontWeight.w700,
       height: 1.1,
     );
@@ -74,16 +74,16 @@ class _AppTileState extends State<AppTile> {
             onFocusChange: (f) => setState(() => _focused = f),
             onTap: widget.onOpen,
             child: Padding(
-              padding: EdgeInsets.all(u * (widget.featured ? 3 : 2)),
+              padding: EdgeInsets.all(u * (widget.featured ? 2.5 : 1.6)),
               child: widget.featured
                   ? Row(
                       children: [
                         if (image != null)
                           ClipRRect(
                             borderRadius: BorderRadius.circular(u * 2.5),
-                            child: Image.memory(image, height: u * 26, gaplessPlayback: true),
+                            child: Image.memory(image, height: u * 18, gaplessPlayback: true),
                           ),
-                        SizedBox(width: u * 5),
+                        SizedBox(width: u * 4),
                         Expanded(
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
@@ -95,7 +95,7 @@ class _AppTileState extends State<AppTile> {
                                 Text(
                                   widget.subtitle!,
                                   style: labelStyle.copyWith(
-                                    fontSize: u * 4.2,
+                                    fontSize: u * 3.6,
                                     fontWeight: FontWeight.w500,
                                   ),
                                 ),
@@ -116,7 +116,7 @@ class _AppTileState extends State<AppTile> {
                                 )
                               : const SizedBox.shrink(),
                         ),
-                        SizedBox(height: u * 1.5),
+                        SizedBox(height: u * 1.2),
                         // Shrinks long names to fit instead of cutting them ("Play St...").
                         FittedBox(
                           fit: BoxFit.scaleDown,
