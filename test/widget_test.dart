@@ -1,0 +1,38 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:launcher_maria/apps_service.dart';
+import 'package:launcher_maria/home_page.dart';
+
+class FakeAppsService extends AppsService {
+  final launched = <String>[];
+
+  @override
+  Future<List<TvApp>> listTvApps() async => const [
+        TvApp(packageName: 'com.google.android.youtube.tv', label: 'YouTube'),
+        TvApp(packageName: featuredPackage, label: 'UniTV Free'),
+      ];
+
+  @override
+  Future<bool> launch(String packageName) async {
+    launched.add(packageName);
+    return true;
+  }
+}
+
+void main() {
+  testWidgets('UniTV is featured, focused first and opens with select', (tester) async {
+    final service = FakeAppsService();
+    await tester.pumpWidget(MaterialApp(home: HomePage(service: service)));
+    await tester.pumpAndSettle();
+
+    expect(find.text('UniTV Free'), findsOneWidget);
+    expect(find.text('Assistir TV'), findsOneWidget);
+    expect(find.text('YouTube'), findsOneWidget);
+
+    // Remote's center button opens the focused app: UniTV.
+    await tester.sendKeyEvent(LogicalKeyboardKey.select);
+    await tester.pumpAndSettle();
+    expect(service.launched, [featuredPackage]);
+  });
+}
