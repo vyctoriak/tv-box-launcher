@@ -7,9 +7,18 @@ import 'theme.dart';
 
 /// Greeting, date and a big clock. Ticks once per minute, on the minute.
 class Header extends StatefulWidget {
-  const Header({super.key, required this.unit, this.trailing, this.now = DateTime.now});
+  const Header({
+    super.key,
+    required this.unit,
+    this.action,
+    this.trailing,
+    this.now = DateTime.now,
+  });
 
   final double unit;
+
+  /// Shown above the clock (the settings button).
+  final Widget? action;
 
   /// Shown under the clock (the weather, in phase 3).
   final Widget? trailing;
@@ -33,7 +42,13 @@ class _HeaderState extends State<Header> {
 
   void _scheduleTick() {
     final now = widget.now();
-    final nextMinute = DateTime(now.year, now.month, now.day, now.hour, now.minute + 1);
+    final nextMinute = DateTime(
+      now.year,
+      now.month,
+      now.day,
+      now.hour,
+      now.minute + 1,
+    );
     _timer = Timer(nextMinute.difference(now), () {
       if (!mounted) return;
       setState(() => _now = widget.now());
@@ -84,6 +99,10 @@ class _HeaderState extends State<Header> {
         Column(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
+            if (widget.action != null) ...[
+              widget.action!,
+              SizedBox(height: u * 1),
+            ],
             Text(
               clockText(_now),
               style: TextStyle(

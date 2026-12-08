@@ -6,6 +6,13 @@ import 'package:launcher_maria/home_page.dart';
 
 class FakeAppsService extends AppsService {
   final launched = <String>[];
+  var settingsOpened = 0;
+
+  @override
+  Future<bool> openSettings() async {
+    settingsOpened++;
+    return true;
+  }
 
   @override
   Future<List<TvApp>> listTvApps() async => const [
@@ -34,5 +41,15 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.select);
     await tester.pumpAndSettle();
     expect(service.launched, [featuredPackage]);
+  });
+
+  testWidgets('gear above the clock opens Android settings', (tester) async {
+    final service = FakeAppsService();
+    await tester.pumpWidget(MaterialApp(home: HomePage(service: service)));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.settings_rounded));
+    await tester.pump();
+    expect(service.settingsOpened, 1);
   });
 }

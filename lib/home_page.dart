@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'app_tile.dart';
 import 'apps_service.dart';
 import 'header.dart';
+import 'settings_button.dart';
 import 'theme.dart';
 import 'weather.dart';
 
@@ -21,6 +22,9 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   late final AppsService _service = widget.service ?? AppsService();
   late final AppLifecycleListener _lifecycle;
+
+  /// Back on the home screen, UniTV is always the selected button.
+  final _featuredFocus = FocusNode(debugLabel: 'featured');
   List<TvApp>? _apps;
   bool _failed = false;
 
@@ -29,13 +33,19 @@ class _HomePageState extends State<HomePage> {
     super.initState();
     _load();
     // Coming back to the home screen: refresh in case apps were (un)installed.
-    _lifecycle = AppLifecycleListener(onResume: _load);
+    _lifecycle = AppLifecycleListener(onResume: _onResume);
   }
 
   @override
   void dispose() {
     _lifecycle.dispose();
+    _featuredFocus.dispose();
     super.dispose();
+  }
+
+  void _onResume() {
+    _featuredFocus.requestFocus();
+    _load();
   }
 
   Future<void> _load() async {
@@ -56,7 +66,9 @@ class _HomePageState extends State<HomePage> {
     final ok = await _service.launch(app.packageName);
     if (!ok && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Não consegui abrir ${app.label}. Tente de novo.')),
+        SnackBar(
+          content: Text('Não consegui abrir ${app.label}. Tente de novo.'),
+        ),
       );
     }
   }
@@ -72,15 +84,27 @@ class _HomePageState extends State<HomePage> {
         body: Stack(
           children: [
             const Positioned.fill(child: _Backdrop()),
-            Padding(
-              padding: EdgeInsets.fromLTRB(u * 9, u * 6, u * 9, u * 4),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Header(unit: u, trailing: WeatherBadge(unit: u)),
-                  SizedBox(height: u * 6),
-                  Expanded(child: _body(u)),
-                ],
+            // One group for the whole page so arrows move freely between the
+            // header (settings gear) and the app cards, by screen position.
+            FocusTraversalGroup(
+              policy: ReadingOrderTraversalPolicy(),
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(u * 9, u * 6, u * 9, u * 4),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Header(
+                      unit: u,
+                      action: SettingsButton(
+                        unit: u,
+                        onPressed: _service.openSettings,
+                      ),
+                      trailing: WeatherBadge(unit: u),
+                    ),
+                    SizedBox(height: u * 6),
+                    Expanded(child: _body(u)),
+                  ],
+                ),
               ),
             ),
           ],
@@ -91,7 +115,11 @@ class _HomePageState extends State<HomePage> {
 
   Widget _body(double u) {
     final apps = _apps;
-    final textStyle = TextStyle(color: Palette.ink, fontSize: u * 5, fontWeight: FontWeight.w600);
+    final textStyle = TextStyle(
+      color: Palette.ink,
+      fontSize: u * 5,
+      fontWeight: FontWeight.w600,
+    );
     if (apps == null) {
       return Center(
         child: _failed
@@ -100,51 +128,51 @@ class _HomePageState extends State<HomePage> {
       );
     }
 
-    final featured = apps.where((a) => a.packageName == featuredPackage).firstOrNull;
+    final featured = apps
+        .where((a) => a.packageName == featuredPackage)
+        .firstOrNull;
     final others = apps.where((a) => a.packageName != featuredPackage).toList();
 
-    return FocusTraversalGroup(
-      policy: ReadingOrderTraversalPolicy(),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (featured != null)
-            SizedBox(
-              height: u * 23,
-              width: u * 82,
-              child: AppTile(
-                app: featured,
-                color: Palette.pink,
-                unit: u,
-                featured: true,
-                autofocus: true,
-                subtitle: 'Assistir TV',
-                onOpen: () => _open(featured),
-              ),
-            ),
-          SizedBox(height: u * 5),
-          Expanded(
-            child: GridView.builder(
-              clipBehavior: Clip.none,
-              padding: EdgeInsets.symmetric(vertical: u * 2),
-              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 5,
-                mainAxisSpacing: u * 4,
-                crossAxisSpacing: u * 4,
-                childAspectRatio: 16 / 13,
-              ),
-              itemCount: others.length,
-              itemBuilder: (context, i) => AppTile(
-                app: others[i],
-                color: Palette.cardColors[i % Palette.cardColors.length],
-                unit: u,
-                autofocus: featured == null && i == 0,
-                onOpen: () => _open(others[i]),
-              ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (featured != null)
+          SizedBox(
+            height: u * 23,
+            width: u * 82,
+            child: AppTile(
+              app: featured,
+              color: Palette.pink,
+              unit: u,
+              featured: true,
+              autofocus: true,
+              focusNode: _featuredFocus,
+              subtitle: 'Assistir TV',
+              onOpen: () => _open(featured),
             ),
           ),
-        ],
-      ),
+        SizedBox(height: u * 5),
+        Expanded(
+          child: GridView.builder(
+            clipBehavior: Clip.none,
+            padding: EdgeInsets.symmetric(vertical: u * 2),
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 5,
+              mainAxisSpacing: u * 4,
+              crossAxisSpacing: u * 4,
+              childAspectRatio: 16 / 13,
+            ),
+            itemCount: others.length,
+            itemBuilder: (context, i) => AppTile(
+              app: others[i],
+              color: Palette.cardColors[i % Palette.cardColors.length],
+              unit: u,
+              autofocus: featured == null && i == 0,
+              onOpen: () => _open(others[i]),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -183,8 +211,8 @@ class _Backdrop extends StatelessWidget {
   }
 
   Widget _circle(double size, Color color) => Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-      );
+    width: size,
+    height: size,
+    decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+  );
 }

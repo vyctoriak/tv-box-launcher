@@ -8,7 +8,11 @@ import 'theme.dart';
 
 /// Current conditions from Open-Meteo (free, no API key).
 class Weather {
-  const Weather({required this.temperature, required this.code, required this.isDay});
+  const Weather({
+    required this.temperature,
+    required this.code,
+    required this.isDay,
+  });
 
   /// °C
   final double temperature;
@@ -29,15 +33,15 @@ class Weather {
   String get temperatureText => '${temperature.round()}°C';
 
   IconData get icon => switch (code) {
-        0 || 1 => isDay ? Icons.wb_sunny_rounded : Icons.nightlight_round,
-        2 => isDay ? Icons.wb_cloudy_rounded : Icons.nights_stay_rounded,
-        3 => Icons.cloud_rounded,
-        45 || 48 => Icons.foggy,
-        >= 95 => Icons.thunderstorm_rounded,
-        >= 71 && <= 77 || 85 || 86 => Icons.ac_unit_rounded,
-        >= 51 && <= 82 => Icons.water_drop_rounded,
-        _ => Icons.cloud_rounded,
-      };
+    0 || 1 => isDay ? Icons.wb_sunny_rounded : Icons.nightlight_round,
+    2 => isDay ? Icons.wb_cloudy_rounded : Icons.nights_stay_rounded,
+    3 => Icons.cloud_rounded,
+    45 || 48 => Icons.foggy,
+    >= 95 => Icons.thunderstorm_rounded,
+    >= 71 && <= 77 || 85 || 86 => Icons.ac_unit_rounded,
+    >= 51 && <= 82 => Icons.water_drop_rounded,
+    _ => Icons.cloud_rounded,
+  };
 }
 
 class Place {
@@ -55,17 +59,20 @@ class WeatherService {
   final Place place;
 
   Uri get _uri => Uri.https('api.open-meteo.com', '/v1/forecast', {
-        'latitude': '${place.latitude}',
-        'longitude': '${place.longitude}',
-        'current': 'temperature_2m,weather_code,is_day',
-        'timezone': 'America/Sao_Paulo',
-      });
+    'latitude': '${place.latitude}',
+    'longitude': '${place.longitude}',
+    'current': 'temperature_2m,weather_code,is_day',
+    'timezone': 'America/Sao_Paulo',
+  });
 
   Future<Weather> fetch() async {
-    final client = HttpClient()..connectionTimeout = const Duration(seconds: 10);
+    final client = HttpClient()
+      ..connectionTimeout = const Duration(seconds: 10);
     try {
       final request = await client.getUrl(_uri);
-      final response = await request.close().timeout(const Duration(seconds: 15));
+      final response = await request.close().timeout(
+        const Duration(seconds: 15),
+      );
       if (response.statusCode != 200) {
         throw HttpException('Open-Meteo answered ${response.statusCode}');
       }
@@ -77,8 +84,9 @@ class WeatherService {
   }
 }
 
-/// Temperature under the clock. Refreshes every 30 min; on failure it keeps the
-/// last reading for up to 3 h, then hides itself. Never shows an error.
+/// Temperature under the clock. Refreshes every 30 min. On failure (e.g. Wi-Fi
+/// still connecting right after boot) it retries every minute, keeps the last
+/// reading for up to 3 h, then hides itself. Never shows an error.
 class WeatherBadge extends StatefulWidget {
   const WeatherBadge({super.key, required this.unit, this.service});
 
@@ -91,6 +99,7 @@ class WeatherBadge extends StatefulWidget {
 
 class _WeatherBadgeState extends State<WeatherBadge> {
   static const _refreshEvery = Duration(minutes: 30);
+  static const _retryEvery = Duration(minutes: 1);
   static const _staleAfter = Duration(hours: 3);
 
   late final WeatherService _service = widget.service ?? WeatherService();
@@ -103,14 +112,19 @@ class _WeatherBadgeState extends State<WeatherBadge> {
   void initState() {
     super.initState();
     _refresh();
-    _timer = Timer.periodic(_refreshEvery, (_) => _refresh());
-    _lifecycle = AppLifecycleListener(onResume: () {
-      final at = _fetchedAt;
-      if (at == null || DateTime.now().difference(at) > _refreshEvery) _refresh();
-    });
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        final at = _fetchedAt;
+        if (at == null || DateTime.now().difference(at) > _refreshEvery) {
+          _refresh();
+        }
+      },
+    );
   }
 
   Future<void> _refresh() async {
+    _timer?.cancel();
+    var next = _refreshEvery;
     try {
       final weather = await _service.fetch();
       if (!mounted) return;
@@ -119,12 +133,15 @@ class _WeatherBadgeState extends State<WeatherBadge> {
         _fetchedAt = DateTime.now();
       });
     } catch (_) {
+      if (!mounted) return;
+      next = _retryEvery;
       // Offline or API down: keep the last reading while it is still recent.
       final at = _fetchedAt;
-      if (mounted && at != null && DateTime.now().difference(at) > _staleAfter) {
+      if (at != null && DateTime.now().difference(at) > _staleAfter) {
         setState(() => _weather = null);
       }
     }
+    _timer = Timer(next, _refresh);
   }
 
   @override

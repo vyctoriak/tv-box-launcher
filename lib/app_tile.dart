@@ -14,6 +14,7 @@ class AppTile extends StatefulWidget {
     this.featured = false,
     this.autofocus = false,
     this.subtitle,
+    this.focusNode,
   });
 
   final TvApp app;
@@ -25,6 +26,7 @@ class AppTile extends StatefulWidget {
   final bool featured;
   final bool autofocus;
   final String? subtitle;
+  final FocusNode? focusNode;
 
   @override
   State<AppTile> createState() => _AppTileState();
@@ -69,6 +71,7 @@ class _AppTileState extends State<AppTile> {
           type: MaterialType.transparency,
           child: InkWell(
             autofocus: widget.autofocus,
+            focusNode: widget.focusNode,
             borderRadius: radius,
             focusColor: Colors.transparent,
             onFocusChange: (f) => setState(() => _focused = f),
@@ -81,7 +84,11 @@ class _AppTileState extends State<AppTile> {
                         if (image != null)
                           ClipRRect(
                             borderRadius: BorderRadius.circular(u * 2.5),
-                            child: Image.memory(image, height: u * 18, gaplessPlayback: true),
+                            child: Image.memory(
+                              image,
+                              height: u * 18,
+                              gaplessPlayback: true,
+                            ),
                           ),
                         SizedBox(width: u * 4),
                         Expanded(
@@ -89,7 +96,11 @@ class _AppTileState extends State<AppTile> {
                             mainAxisAlignment: MainAxisAlignment.center,
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(widget.app.label, style: labelStyle, maxLines: 1),
+                              Text(
+                                widget.app.label,
+                                style: labelStyle,
+                                maxLines: 1,
+                              ),
                               if (widget.subtitle != null) ...[
                                 SizedBox(height: u * 1.5),
                                 Text(
@@ -112,7 +123,11 @@ class _AppTileState extends State<AppTile> {
                           child: image != null
                               ? ClipRRect(
                                   borderRadius: BorderRadius.circular(u * 2),
-                                  child: Image.memory(image, fit: BoxFit.contain, gaplessPlayback: true),
+                                  child: Image.memory(
+                                    image,
+                                    fit: BoxFit.contain,
+                                    gaplessPlayback: true,
+                                  ),
                                 )
                               : const SizedBox.shrink(),
                         ),
@@ -120,7 +135,11 @@ class _AppTileState extends State<AppTile> {
                         // Shrinks long names to fit instead of cutting them ("Play St...").
                         FittedBox(
                           fit: BoxFit.scaleDown,
-                          child: Text(widget.app.label, style: labelStyle, maxLines: 1),
+                          child: Text(
+                            widget.app.label,
+                            style: labelStyle,
+                            maxLines: 1,
+                          ),
                         ),
                       ],
                     ),

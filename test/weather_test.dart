@@ -44,4 +44,22 @@ void main() {
     expect(find.textContaining('°C'), findsNothing);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('after boot without Wi-Fi: retries every minute until it works', (tester) async {
+    var calls = 0;
+    final service = FakeWeatherService(() async {
+      calls++;
+      if (calls < 3) throw Exception('no network yet');
+      return parse(25, 0);
+    });
+    await tester.pumpWidget(MaterialApp(home: WeatherBadge(unit: 7, service: service)));
+    await tester.pump();
+    expect(find.text('25°C'), findsNothing);
+
+    await tester.pump(const Duration(minutes: 1));
+    await tester.pump(const Duration(minutes: 1));
+    await tester.pump();
+    expect(calls, 3);
+    expect(find.text('25°C'), findsOneWidget);
+  });
 }

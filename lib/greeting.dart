@@ -34,8 +34,8 @@ String greetingFor(DateTime now) {
   final period = h >= 5 && h < 12
       ? 'Bom dia'
       : h >= 12 && h < 18
-          ? 'Boa tarde'
-          : 'Boa noite';
+      ? 'Boa tarde'
+      : 'Boa noite';
   return '$period, $personName!';
 }
 
